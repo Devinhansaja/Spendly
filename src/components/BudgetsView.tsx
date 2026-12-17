@@ -48,20 +48,20 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="rounded-3xl border border-neutral-200/70 dark:border-white/5 bg-white dark:bg-white/[0.04] p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+          <h2 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
             Monthly Category Budgets
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
             Limits sync to the Google Sheets Budgets tab and power your monthly email status table.
           </p>
         </div>
-        <div className="text-right font-mono tabular-nums">
-          <div className="text-xs text-slate-500 dark:text-slate-400">
+        <div className="text-right tabular-nums">
+          <div className="text-xs text-neutral-500 dark:text-neutral-400">
             Total Spent vs. Total Budget ({summary.monthLabel})
           </div>
-          <div className="text-lg font-semibold text-slate-900 dark:text-slate-100 mt-0.5">
+          <div className="text-lg font-semibold text-neutral-900 dark:text-neutral-100 mt-0.5">
             {formatCurrency(summary.totalExpense, currency)} / {formatCurrency(totalBudgeted, currency)}
           </div>
         </div>
@@ -84,7 +84,7 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
               ? 'bg-red-600'
               : status === 'Near limit'
               ? 'bg-amber-600'
-              : 'bg-teal-700 dark:bg-teal-500';
+              : 'bg-red-700 dark:bg-red-500';
           const statusTextClass =
             status === 'Over limit'
               ? 'text-red-700 dark:text-red-400'
@@ -95,10 +95,10 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
           return (
             <div
               key={category}
-              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3"
+              className="rounded-3xl border border-neutral-200/70 dark:border-white/5 bg-white dark:bg-white/[0.04] p-5 space-y-3"
             >
               <div className="flex items-baseline justify-between gap-2">
-                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
                   {category}
                 </h3>
                 <span className={`text-xs font-semibold ${statusTextClass}`}>
@@ -106,12 +106,12 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
                 </span>
               </div>
 
-              <div className="flex items-baseline justify-between text-xs font-mono tabular-nums text-slate-600 dark:text-slate-300">
+              <div className="flex items-baseline justify-between text-xs tabular-nums text-neutral-600 dark:text-neutral-300">
                 <span>Spent: {formatCurrency(spent, currency)}</span>
                 <span>{limit > 0 ? `${pct.toFixed(0)}% used` : 'No limit set'}</span>
               </div>
 
-              <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+              <div className="h-2 w-full rounded-full bg-neutral-100 dark:bg-white/5 overflow-hidden">
                 <div
                   className={`h-full rounded-full transition-all duration-300 ${barClass}`}
                   style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
@@ -132,13 +132,13 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
                   onChange={(e) =>
                     setDrafts((prev) => ({ ...prev, [category]: e.target.value }))
                   }
-                  className="flex-1 min-h-[42px] rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-1.5 font-mono tabular-nums text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  className="flex-1 min-h-[42px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-white/5 px-3 py-1.5 tabular-nums text-sm text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-red-600"
                 />
                 <button
                   type="button"
                   onClick={() => handleSave(category)}
                   disabled={savingCategory === category}
-                  className="min-h-[42px] px-4 py-1.5 rounded-lg bg-slate-900 dark:bg-teal-700 text-xs font-medium text-white hover:bg-slate-800 dark:hover:bg-teal-800 transition-colors whitespace-nowrap shrink-0"
+                  className="min-h-[42px] px-4 py-1.5 rounded-xl bg-neutral-900 dark:bg-red-700 text-xs font-medium text-white hover:bg-neutral-800 dark:hover:bg-red-800 transition-colors whitespace-nowrap shrink-0"
                 >
                   {savingCategory === category
                     ? 'Saving...'

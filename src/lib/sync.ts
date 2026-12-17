@@ -32,7 +32,8 @@ export function isValidAppsScriptUrl(url: string): boolean {
 }
 
 export async function testAppsScriptConnection(
-  appsScriptUrl: string
+  appsScriptUrl: string,
+  apiKey: string
 ): Promise<{ ok: boolean; message: string }> {
   const url = appsScriptUrl.trim();
   if (!url) {
@@ -40,7 +41,7 @@ export async function testAppsScriptConnection(
   }
   try {
     const separator = url.includes('?') ? '&' : '?';
-    const res = await fetch(`${url}${separator}action=ping`, {
+    const res = await fetch(`${url}${separator}action=ping&key=${encodeURIComponent(apiKey.trim())}`, {
       method: 'GET',
       mode: 'cors',
     });
@@ -51,7 +52,7 @@ export async function testAppsScriptConnection(
     if (data && data.ok) {
       return {
         ok: true,
-        message: `Connected to "${data.spreadsheetName || 'Google Sheets'}" (${data.sheets?.join(', ') || 'Transactions, Budgets, Settings'}).`,
+        message: `Connected to "${data.spreadsheetName || 'Google Sheets'}".`,
       };
     }
     return { ok: false, message: data?.error || 'Unexpected response from Apps Script.' };
@@ -103,6 +104,7 @@ export async function syncWithAppsScript(): Promise<SyncOutcome> {
       },
       body: JSON.stringify({
         action: 'sync',
+        key: settings.apiKey.trim(),
         mutations: pendingMutations,
         budgets,
         settings: {
@@ -190,6 +192,7 @@ export async function sendTestReportNow(
     // Sync latest pending local entries + settings first so the Google Sheet has current month data
     await syncWithAppsScript();
 
+    const { apiKey } = await getSettings();
     const res = await fetch(url, {
       method: 'POST',
       headers: {
@@ -197,6 +200,7 @@ export async function sendTestReportNow(
       },
       body: JSON.stringify({
         action: 'sendTestReport',
+        key: apiKey.trim(),
         month: monthKey,
         report_email: reportEmail,
         currency,

@@ -95,7 +95,7 @@ export const ChartsPanel: React.FC<ChartsPanelProps> = ({
         {
           label: 'Daily Expense',
           data: summary.dailyExpenses.map((d) => d.amount),
-          backgroundColor: isDark ? '#14B8A6' : '#0F766E',
+          backgroundColor: isDark ? '#A78BFA' : '#000000',
           borderRadius: 4,
           maxBarThickness: 18,
         },
@@ -238,7 +238,7 @@ export const ChartsPanel: React.FC<ChartsPanelProps> = ({
         {
           label: 'Savings',
           data: sixMonthTrend.map((p) => p.savings),
-          backgroundColor: isDark ? '#2DD4BF' : '#0F766E',
+          backgroundColor: isDark ? '#C4B5FD' : '#000000',
           borderRadius: 4,
           maxBarThickness: 22,
         },
@@ -286,18 +286,18 @@ export const ChartsPanel: React.FC<ChartsPanelProps> = ({
     <div className="space-y-6">
       {/* Row 1: Pie Chart by Category + Daily Spending Bar Chart */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <section className="lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col">
+        <section className="lg:col-span-5 rounded-3xl border border-neutral-200/70 dark:border-white/5 bg-white dark:bg-white/[0.04] p-5 flex flex-col">
           <div className="flex items-baseline justify-between gap-4">
-            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+            <h2 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
               Spending by Category
             </h2>
-            <span className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+            <span className="text-xs text-neutral-500 dark:text-neutral-400 tabular-nums">
               {formatCurrency(summary.totalExpense, currency)}
             </span>
           </div>
 
           {summary.categoryBreakdown.length === 0 ? (
-            <div className="flex-1 flex items-center justify-center py-12 text-sm text-slate-500 dark:text-slate-400">
+            <div className="flex-1 flex items-center justify-center py-12 text-sm text-neutral-500 dark:text-neutral-400">
               No expense entries recorded for {summary.monthLabel}.
             </div>
           ) : (
@@ -313,11 +313,11 @@ export const ChartsPanel: React.FC<ChartsPanelProps> = ({
                         className="w-2.5 h-2.5 rounded-sm shrink-0"
                         style={{ backgroundColor: item.color }}
                       />
-                      <span className="truncate text-slate-700 dark:text-slate-200">
+                      <span className="truncate text-neutral-700 dark:text-neutral-200">
                         {item.category}
                       </span>
                     </span>
-                    <span className="font-mono tabular-nums text-xs text-slate-900 dark:text-slate-100 shrink-0">
+                    <span className="tabular-nums tabular-nums text-xs text-neutral-900 dark:text-neutral-100 shrink-0">
                       {item.percentage.toFixed(0)}% · {formatCurrency(item.amount, currency)}
                     </span>
                   </li>
@@ -327,12 +327,12 @@ export const ChartsPanel: React.FC<ChartsPanelProps> = ({
           )}
         </section>
 
-        <section className="lg:col-span-7 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col">
+        <section className="lg:col-span-7 rounded-3xl border border-neutral-200/70 dark:border-white/5 bg-white dark:bg-white/[0.04] p-5 flex flex-col">
           <div className="flex items-baseline justify-between gap-4">
-            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+            <h2 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
               Daily Spending
             </h2>
-            <span className="text-xs text-slate-500 dark:text-slate-400">
+            <span className="text-xs text-neutral-500 dark:text-neutral-400">
               {summary.monthLabel}
             </span>
           </div>
@@ -344,13 +344,13 @@ export const ChartsPanel: React.FC<ChartsPanelProps> = ({
 
       {/* Row 2: Income vs Expense Line Chart + Budget Progress Bars */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <section className="lg:col-span-7 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col">
+        <section className="lg:col-span-7 rounded-3xl border border-neutral-200/70 dark:border-white/5 bg-white dark:bg-white/[0.04] p-5 flex flex-col">
           <div className="flex items-baseline justify-between gap-4">
             <div>
-              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+              <h2 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
                 Income vs. Expense
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
                 Cumulative monthly trajectory across {summary.monthLabel}
               </p>
             </div>
@@ -360,22 +360,22 @@ export const ChartsPanel: React.FC<ChartsPanelProps> = ({
           </div>
         </section>
 
-        <section className="lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col">
+        <section className="lg:col-span-5 rounded-3xl border border-neutral-200/70 dark:border-white/5 bg-white dark:bg-white/[0.04] p-5 flex flex-col">
           <div className="flex items-center justify-between gap-4">
-            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+            <h2 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
               Budget Progress
             </h2>
             <button
               type="button"
               onClick={onEditBudgets}
-              className="text-xs font-medium text-teal-700 dark:text-teal-400 hover:underline whitespace-nowrap shrink-0"
+              className="text-xs font-medium text-red-700 dark:text-red-400 hover:underline whitespace-nowrap shrink-0"
             >
               Adjust limits
             </button>
           </div>
 
           {summary.budgetStatuses.length === 0 ? (
-            <div className="flex-1 flex items-center justify-center py-12 text-sm text-slate-500 dark:text-slate-400">
+            <div className="flex-1 flex items-center justify-center py-12 text-sm text-neutral-500 dark:text-neutral-400">
               No category budgets configured yet.
             </div>
           ) : (
@@ -387,7 +387,7 @@ export const ChartsPanel: React.FC<ChartsPanelProps> = ({
                     ? 'bg-red-600'
                     : b.status === 'Near limit'
                     ? 'bg-amber-600'
-                    : 'bg-teal-700 dark:bg-teal-500';
+                    : 'bg-red-700 dark:bg-red-500';
                 const statusTextClass =
                   b.status === 'Over limit'
                     ? 'text-red-700 dark:text-red-400'
@@ -398,16 +398,16 @@ export const ChartsPanel: React.FC<ChartsPanelProps> = ({
                 return (
                   <div key={b.category}>
                     <div className="flex items-baseline justify-between gap-2 text-xs">
-                      <span className="font-medium text-slate-800 dark:text-slate-200 truncate">
+                      <span className="font-medium text-neutral-800 dark:text-neutral-200 truncate">
                         {b.category}
                       </span>
-                      <span className="font-mono tabular-nums text-slate-600 dark:text-slate-300 whitespace-nowrap shrink-0">
+                      <span className="tabular-nums tabular-nums text-neutral-600 dark:text-neutral-300 whitespace-nowrap shrink-0">
                         {formatCurrency(b.spent, currency)} / {formatCurrency(b.limit, currency)}
                         <span aria-hidden="true"> · </span>
                         <span className={`font-sans font-semibold ${statusTextClass}`}>{b.status}</span>
                       </span>
                     </div>
-                    <div className="mt-1.5 h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                    <div className="mt-1.5 h-2 w-full rounded-full bg-neutral-100 dark:bg-white/5 overflow-hidden">
                       <div
                         className={`h-full rounded-full transition-all duration-300 ${barClass}`}
                         style={{ width: `${clampedPct}%` }}
@@ -422,13 +422,13 @@ export const ChartsPanel: React.FC<ChartsPanelProps> = ({
       </div>
 
       {/* Row 3: 6-Month Trend Chart */}
-      <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+      <section className="rounded-3xl border border-neutral-200/70 dark:border-white/5 bg-white dark:bg-white/[0.04] p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
-            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+            <h2 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
               6-Month Cashflow Trend
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
               Monthly income, total expenses, and net savings over the trailing 6 months
             </p>
           </div>

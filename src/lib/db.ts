@@ -5,7 +5,7 @@ import {
   Transaction,
 } from '../types/finance';
 
-const DB_NAME = 'coffer-finance-db';
+const DB_NAME = 'spendly-db';
 const DB_VERSION = 1;
 
 const STORE_TRANSACTIONS = 'transactions';
@@ -14,11 +14,16 @@ const STORE_SETTINGS = 'settings';
 
 const DEFAULT_SETTINGS: AppSettings = {
   appsScriptUrl: '',
+  apiKey: '',
   reportEmail: '',
-  currency: 'USD',
-  defaultPaymentMethod: 'Card',
+  emailjsServiceId: '',
+  emailjsTemplateId: '',
+  emailjsPublicKey: '',
+  lastReportMonth: null,
+  currency: 'LKR',
+  defaultPaymentMethod: 'Cash',
   lastSyncAt: null,
-  theme: 'light',
+  theme: 'system',
 };
 
 function openDatabase(): Promise<IDBDatabase> {
@@ -103,60 +108,49 @@ function buildSeedData(): { transactions: Transaction[]; budgets: Budget[] } {
     });
   };
 
-  // Generate 6 months of realistic financial activity (offsets -5 to 0)
+  // Demo data in LKR (only loaded when the user taps "Load demo data")
   const monthlyTemplates = [
-    { offset: -5, salary: 4200, freelance: 450, groceries: 410, dining: 185, transport: 120, utilities: 165, shopping: 210, health: 65, ent: 90 },
-    { offset: -4, salary: 4200, freelance: 680, groceries: 445, dining: 230, transport: 135, utilities: 172, shopping: 150, health: 40, ent: 115 },
-    { offset: -3, salary: 4350, freelance: 320, groceries: 390, dining: 195, transport: 110, utilities: 160, shopping: 290, health: 120, ent: 75 },
-    { offset: -2, salary: 4350, freelance: 890, groceries: 460, dining: 260, transport: 145, utilities: 178, shopping: 180, health: 55, ent: 130 },
-    { offset: -1, salary: 4350, freelance: 520, groceries: 430, dining: 215, transport: 128, utilities: 170, shopping: 240, health: 85, ent: 105 },
+    { offset: -5, salary: 185000, freelance: 25000, food: 42000, transport: 14000, bills: 18500, shopping: 16000, health: 4500, ent: 6000 },
+    { offset: -4, salary: 185000, freelance: 40000, food: 45500, transport: 15500, bills: 19200, shopping: 9500, health: 2500, ent: 8500 },
+    { offset: -3, salary: 195000, freelance: 18000, food: 39000, transport: 13200, bills: 17800, shopping: 24000, health: 9000, ent: 5000 },
+    { offset: -2, salary: 195000, freelance: 52000, food: 47000, transport: 16800, bills: 20500, shopping: 12500, health: 3500, ent: 9500 },
+    { offset: -1, salary: 195000, freelance: 30000, food: 44000, transport: 15000, bills: 19800, shopping: 18000, health: 6000, ent: 7500 },
   ];
 
   monthlyTemplates.forEach((m, idx) => {
-    const p = `seed-${idx}`;
-    pushTx(`${p}-sal`, makeDate(m.offset, 1), 'income', m.salary, 'Salary', 'Bank Transfer', 'Monthly payroll deposit');
-    pushTx(`${p}-free`, makeDate(m.offset, 14), 'income', m.freelance, 'Freelance', 'Bank Transfer', 'Design & consulting retainer');
-    pushTx(`${p}-rent`, makeDate(m.offset, 2), 'expense', 1450, 'Housing', 'Bank Transfer', 'Monthly apartment rent');
-    pushTx(`${p}-groc1`, makeDate(m.offset, 5), 'expense', Math.round(m.groceries * 0.55), 'Groceries', 'Apple Pay', 'Weekly supermarket run');
-    pushTx(`${p}-groc2`, makeDate(m.offset, 19), 'expense', Math.round(m.groceries * 0.45), 'Groceries', 'Card', 'Fresh produce & pantry');
-    pushTx(`${p}-din1`, makeDate(m.offset, 8), 'expense', Math.round(m.dining * 0.5), 'Dining', 'Apple Pay', 'Weekend dinner out');
-    pushTx(`${p}-din2`, makeDate(m.offset, 22), 'expense', Math.round(m.dining * 0.5), 'Dining', 'Cash', 'Coffee & lunches');
-    pushTx(`${p}-tr`, makeDate(m.offset, 10), 'expense', m.transport, 'Transport', 'Card', 'Transit pass & rideshares');
-    pushTx(`${p}-util`, makeDate(m.offset, 12), 'expense', m.utilities, 'Utilities', 'Bank Transfer', 'Electricity, fiber & mobile');
-    pushTx(`${p}-shop`, makeDate(m.offset, 16), 'expense', m.shopping, 'Shopping', 'Card', 'Household & apparel');
-    pushTx(`${p}-hlth`, makeDate(m.offset, 21), 'expense', m.health, 'Health', 'Card', 'Pharmacy & wellness');
-    pushTx(`${p}-ent`, makeDate(m.offset, 25), 'expense', m.ent, 'Entertainment', 'Apple Pay', 'Streaming & cinema');
+    const p = `demo-${idx}`;
+    pushTx(`${p}-sal`, makeDate(m.offset, 1), 'income', m.salary, 'Salary', 'Bank Transfer', 'Monthly salary');
+    pushTx(`${p}-free`, makeDate(m.offset, 14), 'income', m.freelance, 'Freelance', 'Bank Transfer', 'Client project');
+    pushTx(`${p}-fam`, makeDate(m.offset, 2), 'expense', 25000, 'Family', 'Cash', 'Home contribution');
+    pushTx(`${p}-food1`, makeDate(m.offset, 5), 'expense', Math.round(m.food * 0.55), 'Food', 'Card', 'Keells groceries');
+    pushTx(`${p}-food2`, makeDate(m.offset, 19), 'expense', Math.round(m.food * 0.45), 'Food', 'Cash', 'Lunch & kade');
+    pushTx(`${p}-tr`, makeDate(m.offset, 10), 'expense', m.transport, 'Transport', 'eZ Cash / Online', 'PickMe & bus');
+    pushTx(`${p}-bill`, makeDate(m.offset, 12), 'expense', m.bills, 'Bills', 'Bank Transfer', 'CEB, water, Dialog');
+    pushTx(`${p}-shop`, makeDate(m.offset, 16), 'expense', m.shopping, 'Shopping', 'Card', 'Clothes & household');
+    pushTx(`${p}-hlth`, makeDate(m.offset, 21), 'expense', m.health, 'Health', 'Cash', 'Pharmacy');
+    pushTx(`${p}-ent`, makeDate(m.offset, 25), 'expense', m.ent, 'Entertainment', 'Card', 'Movie & Netflix');
   });
 
-  // Current month entries up to current day (with detailed daily spread)
   const capDay = (d: number) => Math.max(1, Math.min(d, curDay));
-  pushTx('cur-sal', makeDate(0, 1), 'income', 4500, 'Salary', 'Bank Transfer', 'December payroll deposit');
-  if (curDay >= 6) {
-    pushTx('cur-free', makeDate(0, capDay(6)), 'income', 740, 'Freelance', 'Bank Transfer', 'Client product sprint');
-  }
-  pushTx('cur-rent', makeDate(0, 2), 'expense', 1450, 'Housing', 'Bank Transfer', 'Monthly apartment rent');
-  pushTx('cur-groc1', makeDate(0, capDay(3)), 'expense', 142.5, 'Groceries', 'Apple Pay', 'Trader Joe’s weekly groceries');
-  pushTx('cur-din1', makeDate(0, capDay(4)), 'expense', 48.2, 'Dining', 'Cash', 'Bistro lunch & espresso');
-  pushTx('cur-util', makeDate(0, capDay(5)), 'expense', 176.4, 'Utilities', 'Bank Transfer', 'Power, water & fiber internet');
-  pushTx('cur-tr1', makeDate(0, capDay(7)), 'expense', 64.0, 'Transport', 'Apple Pay', 'Metro pass & airport ride');
-  pushTx('cur-groc2', makeDate(0, capDay(9)), 'expense', 168.9, 'Groceries', 'Card', 'Whole Foods market');
-  pushTx('cur-hlth', makeDate(0, capDay(10)), 'expense', 95.0, 'Health', 'Card', 'Dental checkup & supplements');
-  pushTx('cur-shop1', makeDate(0, capDay(11)), 'expense', 265.0, 'Shopping', 'Card', 'Winter jacket & desk lamp');
-  pushTx('cur-din2', makeDate(0, capDay(12)), 'expense', 118.4, 'Dining', 'Apple Pay', 'Dinner with friends');
-  pushTx('cur-ent1', makeDate(0, capDay(13)), 'expense', 54.99, 'Entertainment', 'Card', 'Concert tickets & streaming');
-  pushTx('cur-groc3', makeDate(0, capDay(15)), 'expense', 132.15, 'Groceries', 'Apple Pay', 'Mid-month pantry restock');
-  pushTx('cur-tr2', makeDate(0, capDay(16)), 'expense', 42.8, 'Transport', 'Cash', 'Fuel & parking');
-  pushTx('cur-din3', makeDate(0, capDay(17)), 'expense', 78.6, 'Dining', 'Apple Pay', 'Ramen & bakery');
+  pushTx('demo-cur-sal', makeDate(0, 1), 'income', 195000, 'Salary', 'Bank Transfer', 'Monthly salary');
+  pushTx('demo-cur-fam', makeDate(0, 2), 'expense', 25000, 'Family', 'Cash', 'Home contribution');
+  pushTx('demo-cur-food1', makeDate(0, capDay(3)), 'expense', 12450, 'Food', 'Card', 'Keells groceries');
+  pushTx('demo-cur-tr1', makeDate(0, capDay(4)), 'expense', 2350, 'Transport', 'eZ Cash / Online', 'PickMe ride');
+  pushTx('demo-cur-bill', makeDate(0, capDay(5)), 'expense', 18900, 'Bills', 'Bank Transfer', 'CEB & Dialog fibre');
+  pushTx('demo-cur-food2', makeDate(0, capDay(7)), 'expense', 1850, 'Food', 'Cash', 'Rice & curry lunch');
+  pushTx('demo-cur-edu', makeDate(0, capDay(9)), 'expense', 8500, 'Education', 'Card', 'Online course');
+  pushTx('demo-cur-shop', makeDate(0, capDay(11)), 'expense', 6990, 'Shopping', 'Card', 'Daraz order');
+  pushTx('demo-cur-ent', makeDate(0, capDay(13)), 'expense', 2400, 'Entertainment', 'Card', 'Cinema');
+  pushTx('demo-cur-food3', makeDate(0, capDay(15)), 'expense', 9800, 'Food', 'Card', 'Cargills groceries');
 
   const budgets: Budget[] = [
-    { category: 'Housing', monthlyLimit: 1500, updatedAt: timestamp },
-    { category: 'Groceries', monthlyLimit: 500, updatedAt: timestamp },
-    { category: 'Dining', monthlyLimit: 240, updatedAt: timestamp },
-    { category: 'Transport', monthlyLimit: 150, updatedAt: timestamp },
-    { category: 'Utilities', monthlyLimit: 200, updatedAt: timestamp },
-    { category: 'Health', monthlyLimit: 120, updatedAt: timestamp },
-    { category: 'Shopping', monthlyLimit: 250, updatedAt: timestamp },
-    { category: 'Entertainment', monthlyLimit: 120, updatedAt: timestamp },
+    { category: 'Food', monthlyLimit: 45000, updatedAt: timestamp },
+    { category: 'Transport', monthlyLimit: 15000, updatedAt: timestamp },
+    { category: 'Bills', monthlyLimit: 20000, updatedAt: timestamp },
+    { category: 'Shopping', monthlyLimit: 15000, updatedAt: timestamp },
+    { category: 'Health', monthlyLimit: 6000, updatedAt: timestamp },
+    { category: 'Entertainment', monthlyLimit: 8000, updatedAt: timestamp },
+    { category: 'Family', monthlyLimit: 25000, updatedAt: timestamp },
   ];
 
   return { transactions, budgets };
@@ -173,18 +167,12 @@ export async function initializeDatabase(): Promise<void> {
     );
 
     if (!initializedFlag) {
-      const { transactions, budgets } = buildSeedData();
+      // Fresh install: start with an empty ledger and default LKR settings.
       await new Promise<void>((resolve, reject) => {
-        const tx = db.transaction([STORE_TRANSACTIONS, STORE_BUDGETS, STORE_SETTINGS], 'readwrite');
-        const txStore = tx.objectStore(STORE_TRANSACTIONS);
-        const budgetStore = tx.objectStore(STORE_BUDGETS);
+        const tx = db.transaction(STORE_SETTINGS, 'readwrite');
         const settingsStore = tx.objectStore(STORE_SETTINGS);
-
-        transactions.forEach((item) => txStore.put(item));
-        budgets.forEach((b) => budgetStore.put(b));
         settingsStore.put({ key: 'appSettings', value: DEFAULT_SETTINGS });
         settingsStore.put({ key: 'seedInitialized', value: true });
-
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error);
       });
@@ -378,7 +366,7 @@ export async function reconcileSyncedState(
   }
 }
 
-export async function resetToSampleData(): Promise<void> {
+export async function loadDemoData(): Promise<void> {
   const { transactions, budgets } = buildSeedData();
   const db = await openDatabase();
   try {

@@ -2,7 +2,9 @@ export type TransactionType = 'income' | 'expense';
 
 export type SyncStatus = 'synced' | 'pending' | 'deleted';
 
-export type PaymentMethod = 'Card' | 'Cash' | 'Apple Pay' | 'Bank Transfer';
+export type PaymentMethod = string;
+
+export type ThemeMode = 'system' | 'light' | 'dark';
 
 export interface Transaction {
   id: string;
@@ -25,11 +27,19 @@ export interface Budget {
 
 export interface AppSettings {
   appsScriptUrl: string;
+  /** Secret key shared with the Apps Script backend (Script Properties → API_KEY). */
+  apiKey: string;
   reportEmail: string;
+  /** EmailJS (https://www.emailjs.com) — used to send the monthly report from the app. */
+  emailjsServiceId: string;
+  emailjsTemplateId: string;
+  emailjsPublicKey: string;
+  /** Last month (YYYY-MM) whose report was emailed automatically. */
+  lastReportMonth: string | null;
   currency: string;
   defaultPaymentMethod: PaymentMethod;
   lastSyncAt: string | null;
-  theme: 'light' | 'dark';
+  theme: ThemeMode;
 }
 
 export type BudgetHealth = 'OK' | 'Near limit' | 'Over limit';
@@ -85,43 +95,51 @@ export interface SixMonthTrendPoint {
 }
 
 export const EXPENSE_CATEGORIES = [
-  'Housing',
-  'Groceries',
-  'Dining',
+  'Food',
   'Transport',
-  'Utilities',
-  'Health',
+  'Bills',
   'Shopping',
+  'Health',
   'Entertainment',
+  'Education',
+  'Family',
+  'Other',
 ] as const;
 
-export const INCOME_CATEGORIES = [
-  'Salary',
-  'Freelance',
-  'Investments',
-  'Other Income',
-] as const;
+export const INCOME_CATEGORIES = ['Salary', 'Freelance', 'Gift', 'Other Income'] as const;
 
-export const PAYMENT_METHODS: PaymentMethod[] = [
-  'Card',
-  'Apple Pay',
-  'Cash',
-  'Bank Transfer',
-];
+export const PAYMENT_METHODS: PaymentMethod[] = ['Cash', 'Card', 'Bank Transfer', 'eZ Cash / Online'];
+
+export const CATEGORY_EMOJI: Record<string, string> = {
+  Food: '🍛',
+  Transport: '🚌',
+  Bills: '🧾',
+  Shopping: '🛍️',
+  Health: '💊',
+  Entertainment: '🎬',
+  Education: '📚',
+  Family: '👨‍👩‍👧',
+  Other: '📦',
+  Salary: '💼',
+  Freelance: '💻',
+  Gift: '🎁',
+  'Other Income': '💰',
+};
 
 export const CATEGORY_COLORS: Record<string, string> = {
-  Housing: '#0F766E',
-  Groceries: '#16A34A',
-  Dining: '#D97706',
-  Transport: '#2563EB',
-  Utilities: '#64748B',
-  Health: '#DC2626',
-  Shopping: '#7C3AED',
-  Entertainment: '#DB2777',
-  Salary: '#059669',
-  Freelance: '#0284C7',
-  Investments: '#0D9488',
-  'Other Income': '#475569',
+  Food: '#F97316',
+  Transport: '#3B82F6',
+  Bills: '#64748B',
+  Shopping: '#A855F7',
+  Health: '#EF4444',
+  Entertainment: '#EC4899',
+  Education: '#14B8A6',
+  Family: '#EAB308',
+  Other: '#94A3B8',
+  Salary: '#10B981',
+  Freelance: '#06B6D4',
+  Gift: '#F43F5E',
+  'Other Income': '#84CC16',
 };
 
 export const CURRENCY_OPTIONS = [
@@ -129,5 +147,4 @@ export const CURRENCY_OPTIONS = [
   { code: 'USD', symbol: '$', label: 'US Dollar (USD)' },
   { code: 'EUR', symbol: '€', label: 'Euro (EUR)' },
   { code: 'GBP', symbol: '£', label: 'British Pound (GBP)' },
-  { code: 'SGD', symbol: 'S$', label: 'Singapore Dollar (SGD)' },
 ] as const;

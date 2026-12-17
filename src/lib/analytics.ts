@@ -57,7 +57,7 @@ export function formatCurrency(amount: number, currencyCode: string): string {
 }
 
 function pctChange(current: number, previous: number): number | null {
-  if (previous === 0) return current === 0 ? 0 : null;
+  if (previous === 0) return null;
   return ((current - previous) / Math.abs(previous)) * 100;
 }
 
@@ -264,7 +264,7 @@ export function exportTransactionsCSV(transactions: Transaction[], monthKey?: st
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `coffer-transactions-${monthKey || 'all'}.csv`;
+  link.download = `spendly-${monthKey || 'all'}.csv`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);

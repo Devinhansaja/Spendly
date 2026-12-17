@@ -1,6 +1,0 @@
-{
-  "name": "Coffer",
-  "description": "Offline-first personal money tracker PWA with Chart.js analytics, IndexedDB sync, Google Sheets backend, and automated monthly Gmail reports.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

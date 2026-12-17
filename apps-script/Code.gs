@@ -1,5 +1,9 @@
 /**
- * Coffer — Google Apps Script Backend & Monthly Automated Gmail Reporter
+ * Spendly — Google Apps Script Backend & Monthly Automated Gmail Reporter
+ *
+ * Security: every request must include the secret key stored in
+ *   Project Settings → Script Properties → API_KEY
+ * Run setupApiKey() once to generate it, then paste the key into the app's Settings.
  *
  * Sheets used in the bound Google Spreadsheet:
  *   1. "Transactions": id | date | type | amount | category | paymentMethod | note | createdAt | updatedAt
@@ -53,9 +57,34 @@ function setupSheets() {
   if (settingsSheet.getLastRow() === 0) {
     settingsSheet.appendRow(['key', 'value']);
     settingsSheet.appendRow(['report_email', Session.getActiveUser().getEmail() || '']);
-    settingsSheet.appendRow(['currency', 'USD']);
+    settingsSheet.appendRow(['currency', 'LKR']);
     settingsSheet.setFrozenRows(1);
   }
+}
+
+/**
+ * Run ONCE to create a random secret key. Copy the key from the execution log
+ * (View → Logs) into the Spendly app: Settings → Secret key.
+ * Running it again creates a NEW key (the old one stops working).
+ */
+function setupApiKey() {
+  const key = Utilities.getUuid().replace(/-/g, '');
+  PropertiesService.getScriptProperties().setProperty('API_KEY', key);
+  Logger.log('Your Spendly secret key: ' + key);
+  return key;
+}
+
+function isAuthorized(key) {
+  const expected = PropertiesService.getScriptProperties().getProperty('API_KEY');
+  if (!expected) return false;
+  return String(key || '') === expected;
+}
+
+function unauthorizedResponse() {
+  return jsonResponse({
+    ok: false,
+    error: 'Unauthorized: wrong or missing secret key. Run setupApiKey() and copy the key into Spendly settings.',
+  });
 }
 
 /**
@@ -108,8 +137,11 @@ function sendPreviousMonthReport() {
  * GET endpoint: supports ?action=ping and ?action=sync
  */
 function doGet(e) {
-  setupSheets();
   const action = (e && e.parameter && e.parameter.action) || 'ping';
+  if (!isAuthorized(e && e.parameter && e.parameter.key)) {
+    return unauthorizedResponse();
+  }
+  setupSheets();
 
   if (action === 'ping') {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -140,13 +172,17 @@ function doGet(e) {
  * POST endpoint: handles offline sync batch mutations and "Send test report now".
  */
 function doPost(e) {
-  setupSheets();
   let body = {};
   try {
     body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
   } catch (err) {
     return jsonResponse({ ok: false, error: 'Invalid JSON payload: ' + err.message });
   }
+
+  if (!isAuthorized(body.key)) {
+    return unauthorizedResponse();
+  }
+  setupSheets();
 
   const action = body.action || 'sync';
 
@@ -217,7 +253,7 @@ function sendMonthlyReportForMonth(year, monthIndex) {
       'No recipient email found in the "Settings" sheet (key: report_email).'
     );
   }
-  const currency = String(settings.currency || 'USD').trim();
+  const currency = String(settings.currency || 'LKR').trim();
 
   const targetMonthDate = new Date(year, monthIndex, 1);
   const monthKey = Utilities.formatDate(targetMonthDate, TIMEZONE_COLOMBO, 'yyyy-MM');
@@ -248,7 +284,7 @@ function sendMonthlyReportForMonth(year, monthIndex) {
   if (monthTxs.length === 0) {
     const emptyHtml =
       '<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:10px;color:#0f172a;">' +
-      '<h2 style="margin:0 0 8px 0;color:#0f766e;">' + escapeHtml(subject) + '</h2>' +
+      '<h2 style="margin:0 0 8px 0;color:#111111;">' + escapeHtml(subject) + '</h2>' +
       '<p style="margin:0;font-size:15px;line-height:1.5;">No entries recorded for <strong>' + escapeHtml(monthLabel) + '</strong>.</p>' +
       '</div>';
 
@@ -400,7 +436,7 @@ function sendMonthlyReportForMonth(year, monthIndex) {
     .setDataTable(barTable.build())
     .setTitle('Daily Spending (' + monthLabel + ')')
     .setDimensions(540, 260)
-    .setColors(['#0F766E'])
+    .setColors(['#111111'])
     .setLegendPosition(Charts.Position.NONE)
     .build();
   inlineImages.dailyBar = dailyChart.getAs('image/png');
@@ -538,8 +574,8 @@ function buildReportHtml(data) {
     '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f8fafc;padding:16px 8px;">' +
     '<tr><td align="center">' +
     '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">' +
-    '<tr><td style="background:#0f766e;color:#ffffff;padding:22px 24px;">' +
-    '<div style="font-size:12px;color:#ccfbf1;">Automated Monthly Summary</div>' +
+    '<tr><td style="background:#111111;color:#ffffff;padding:22px 24px;">' +
+    '<div style="font-size:12px;color:#d4d4d4;">Spendly · Monthly summary</div>' +
     '<div style="font-size:22px;font-weight:bold;margin-top:4px;">' + escapeHtml(data.subject) + '</div>' +
     '</td></tr>' +
     '<tr><td style="padding:20px 24px;">' +
@@ -561,7 +597,7 @@ function buildReportHtml(data) {
     '<tr>' +
     '<td width="50%" style="padding:4px;"><div style="border:1px solid #e2e8f0;border-radius:8px;padding:12px;">' +
     '<div style="font-size:11px;color:#64748b;">Net Savings</div>' +
-    '<div style="font-size:18px;font-weight:bold;font-family:monospace;color:#0f766e;margin-top:4px;">' + formatMoney(data.savings, c) + '</div>' +
+    '<div style="font-size:18px;font-weight:bold;font-family:monospace;color:#111111;margin-top:4px;">' + formatMoney(data.savings, c) + '</div>' +
     '<div style="font-size:11px;margin-top:4px;">' + data.savingsDeltaStr + '</div>' +
     '</div></td>' +
     '<td width="50%" style="padding:4px;"><div style="border:1px solid #e2e8f0;border-radius:8px;padding:12px;">' +
@@ -767,11 +803,10 @@ function applySyncMutations(mutations, budgets, incomingSettings) {
 function formatMoney(amount, currency) {
   const num = Number(amount) || 0;
   const formatted = num.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  if (currency === 'LKR') return 'Rs. ' + formatted;
+  if (currency === 'USD') return '$' + formatted;
   if (currency === 'EUR') return '€' + formatted;
   if (currency === 'GBP') return '£' + formatted;
-  if (currency === 'SGD') return 'S$' + formatted;
-  return '$' + formatted;
+  return 'Rs. ' + formatted;
 }
 
 function formatDeltaHtml(current, previous, invertGood) {

@@ -1,7 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
-  <rect width="512" height="512" rx="112" fill="#0F766E"/>
-  <rect x="96" y="136" width="320" height="240" rx="36" stroke="#FFFFFF" stroke-width="28"/>
-  <path d="M96 208H416" stroke="#FFFFFF" stroke-width="28" stroke-linecap="round"/>
-  <circle cx="348" cy="292" r="24" fill="#5EEAD4"/>
-  <path d="M152 292H260" stroke="#CCFBF1" stroke-width="24" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="116" fill="#000000"/>
+  <text x="256" y="340" text-anchor="middle" font-family="Segoe UI, SF Pro Display, Arial, sans-serif" font-size="300" font-weight="800" fill="#FFFFFF">S</text>
+  <circle cx="388" cy="140" r="34" fill="#DC2626"/>
 </svg>
