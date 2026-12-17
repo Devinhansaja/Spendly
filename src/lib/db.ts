@@ -386,6 +386,39 @@ export async function loadDemoData(): Promise<void> {
   }
 }
 
+/**
+ * Adds imported entries. Entries whose id is already on this device are skipped,
+ * so importing the same file twice does not create duplicates.
+ */
+export async function importTransactions(
+  incoming: Transaction[]
+): Promise<{ added: number; skipped: number }> {
+  const db = await openDatabase();
+  try {
+    const existing = await txPromise<IDBValidKey[]>(db, STORE_TRANSACTIONS, 'readonly', (tx) =>
+      tx.objectStore(STORE_TRANSACTIONS).getAllKeys()
+    );
+    const known = new Set(existing.map(String));
+    const fresh = incoming.filter((t) => {
+      if (known.has(t.id)) return false;
+      known.add(t.id);
+      return true;
+    });
+
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_TRANSACTIONS, 'readwrite');
+      const store = tx.objectStore(STORE_TRANSACTIONS);
+      fresh.forEach((t) => store.put(t));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+
+    return { added: fresh.length, skipped: incoming.length - fresh.length };
+  } finally {
+    db.close();
+  }
+}
+
 export async function clearAllTransactions(): Promise<void> {
   const db = await openDatabase();
   try {

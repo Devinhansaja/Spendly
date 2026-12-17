@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Download, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import { Download, Pencil, Plus, Search, Trash2, Upload } from 'lucide-react';
 import { exportTransactionsCSV, formatCurrency, getMonthKey } from '../lib/analytics';
 import { PAYMENT_METHODS, Transaction, TransactionType } from '../types/finance';
 
@@ -10,6 +10,7 @@ interface TransactionsViewProps {
   onAddNew: () => void;
   onEdit: (tx: Transaction) => void;
   onDelete: (id: string) => void;
+  onImport: (file: File) => void;
 }
 
 export const TransactionsView: React.FC<TransactionsViewProps> = ({
@@ -19,7 +20,9 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
   onAddNew,
   onEdit,
   onDelete,
+  onImport,
 }) => {
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | TransactionType>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
@@ -90,12 +93,32 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
               <Download className="w-3.5 h-3.5" />
               <span>Export CSV</span>
             </button>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-700 text-xs font-medium text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors whitespace-nowrap shrink-0 min-h-[40px]"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              <span>Import CSV</span>
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".csv,text/csv"
+              className="hidden"
+              aria-label="Import CSV file"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) onImport(file);
+                e.target.value = '';
+              }}
+            />
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
           <div className="sm:col-span-6 relative">
-            <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -tranneutral-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
               value={search}

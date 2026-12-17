@@ -40,9 +40,11 @@ import {
   loadDemoData,
   saveBudget,
   saveSettings,
+  importTransactions,
   softDeleteTransaction,
   upsertTransaction,
 } from './lib/db';
+import { parseTransactionsCsv } from './lib/csvImport';
 import { isEmailJsConfigured, sendReportEmail } from './lib/emailReport';
 import { syncWithAppsScript } from './lib/sync';
 import { AppSettings, Budget, CATEGORY_EMOJI, CURRENCY_OPTIONS, Transaction } from './types/finance';
@@ -251,6 +253,25 @@ export default function App() {
       showToast(outcome.ok ? 'Saved & synced ✓' : 'Saved on phone. Sync will retry.');
     } else {
       showToast('Saved ✓');
+    }
+  };
+
+  const handleImportCsv = async (file: File) => {
+    try {
+      const { transactions: rows, invalidRows } = parseTransactionsCsv(await file.text());
+      const { added, skipped } = await importTransactions(rows);
+      await refreshData();
+      const extra = [
+        skipped ? `${skipped} already here` : '',
+        invalidRows ? `${invalidRows} invalid rows skipped` : '',
+      ].filter(Boolean);
+      showToast(`Imported ${added} ${added === 1 ? 'entry' : 'entries'}${extra.length ? ` (${extra.join(', ')})` : ''}`);
+      if (added && isOnline && canSync) {
+        await syncWithAppsScript();
+        await refreshData();
+      }
+    } catch (err) {
+      showToast(`Import failed: ${err instanceof Error ? err.message : String(err)}`);
     }
   };
 
@@ -617,6 +638,7 @@ export default function App() {
               onAddNew={openNew}
               onEdit={openEdit}
               onDelete={handleDeleteTransaction}
+              onImport={handleImportCsv}
             />
           )}
 
@@ -676,7 +698,7 @@ export default function App() {
       {!isOnline && (
         <div
           role="status"
-          className="fixed top-[calc(env(safe-area-inset-top)+3.75rem)] left-1/2 -tranneutral-x-1/2 z-50 flex items-center gap-2 rounded-full bg-amber-500 px-3.5 py-1.5 text-xs font-semibold text-white shadow-lg"
+          className="fixed top-[calc(env(safe-area-inset-top)+3.75rem)] left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 rounded-full bg-amber-500 px-3.5 py-1.5 text-xs font-semibold text-white shadow-lg"
         >
           <WifiOff className="w-3.5 h-3.5" /> Offline · saving on this device
         </div>
@@ -685,7 +707,7 @@ export default function App() {
       {toastMessage && (
         <div
           role="status"
-          className="fixed bottom-28 lg:bottom-6 left-1/2 -tranneutral-x-1/2 z-50 rounded-full bg-neutral-900 dark:bg-white px-4 py-2.5 text-sm font-medium text-white dark:text-neutral-900 shadow-xl max-w-[90vw] text-center animate-fade-in"
+          className="fixed bottom-28 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-full bg-neutral-900 dark:bg-white px-4 py-2.5 text-sm font-medium text-white dark:text-neutral-900 shadow-xl max-w-[90vw] text-center animate-fade-in"
         >
           {toastMessage}
         </div>
