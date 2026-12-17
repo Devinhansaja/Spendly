@@ -26,9 +26,8 @@ export interface Budget {
 }
 
 export interface AppSettings {
-  appsScriptUrl: string;
-  /** Secret key shared with the Apps Script backend (Script Properties → API_KEY). */
-  apiKey: string;
+  /** Password for the Spendly sync API on Vercel (APP_PASSWORD). Empty = sync off. */
+  syncPassword: string;
   reportEmail: string;
   /** EmailJS (https://www.emailjs.com) — used to send the monthly report from the app. */
   emailjsServiceId: string;

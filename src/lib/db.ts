@@ -13,8 +13,7 @@ const STORE_BUDGETS = 'budgets';
 const STORE_SETTINGS = 'settings';
 
 const DEFAULT_SETTINGS: AppSettings = {
-  appsScriptUrl: '',
-  apiKey: '',
+  syncPassword: '',
   reportEmail: '',
   emailjsServiceId: '',
   emailjsTemplateId: '',
@@ -313,7 +312,8 @@ export async function reconcileSyncedState(
   acknowledgedIds: string[],
   deletedIds: string[],
   remoteTransactions: Transaction[],
-  remoteBudgets?: Budget[]
+  remoteBudgets?: Budget[],
+  options: { pruneMissing?: boolean } = {}
 ): Promise<void> {
   const db = await openDatabase();
   try {
@@ -326,13 +326,23 @@ export async function reconcileSyncedState(
     // Purge confirmed deletes
     deletedIds.forEach((id) => localMap.delete(id));
 
-    // Mark pushed mutations as synced
+    const remoteMap = new Map<string, Transaction>(remoteTransactions.map((r) => [r.id, r]));
+
+    // Mark pushed entries as synced, unless they were edited again while the sync was running
     acknowledgedIds.forEach((id) => {
       const existing = localMap.get(id);
-      if (existing && existing.syncStatus === 'pending') {
+      const remote = remoteMap.get(id);
+      if (existing && existing.syncStatus === 'pending' && (!remote || remote.updatedAt >= existing.updatedAt)) {
         localMap.set(id, { ...existing, syncStatus: 'synced' });
       }
     });
+
+    // The server sent every live entry: synced entries it no longer has were deleted on another device
+    if (options.pruneMissing) {
+      Array.from(localMap.values()).forEach((row) => {
+        if (row.syncStatus === 'synced' && !remoteMap.has(row.id)) localMap.delete(row.id);
+      });
+    }
 
     // Merge remote rows using latest updatedAt (unless local still pending)
     remoteTransactions.forEach((remote) => {

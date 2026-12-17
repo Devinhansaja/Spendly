@@ -10,7 +10,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { getCurrentMonthKey, shiftMonthKey } from '../lib/analytics';
-import { testAppsScriptConnection } from '../lib/sync';
+import { testSyncPassword } from '../lib/sync';
 import {
   AppSettings,
   CURRENCY_OPTIONS,
@@ -43,8 +43,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onClearAllData,
   onSendTestReport,
 }) => {
-  const [appsScriptUrl, setAppsScriptUrl] = useState(settings.appsScriptUrl);
-  const [apiKey, setApiKey] = useState(settings.apiKey);
+  const [syncPassword, setSyncPassword] = useState(settings.syncPassword);
   const [reportEmail, setReportEmail] = useState(settings.reportEmail);
   const [emailjsServiceId, setEmailjsServiceId] = useState(settings.emailjsServiceId);
   const [emailjsTemplateId, setEmailjsTemplateId] = useState(settings.emailjsTemplateId);
@@ -68,8 +67,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const handleSavePreferences = async (e: React.FormEvent) => {
     e.preventDefault();
     await onSaveSettings({
-      appsScriptUrl: appsScriptUrl.trim(),
-      apiKey: apiKey.trim(),
+      syncPassword: syncPassword.trim(),
       currency,
       defaultPaymentMethod,
     });
@@ -80,10 +78,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const handleTestConnection = async () => {
     setTestingConn(true);
     setConnectionStatus(null);
-    await onSaveSettings({ appsScriptUrl: appsScriptUrl.trim(), apiKey: apiKey.trim() });
-    const res = await testAppsScriptConnection(appsScriptUrl, apiKey);
-    setConnectionStatus(res);
+    const res = await testSyncPassword(syncPassword);
+    if (res.ok) await onSaveSettings({ syncPassword: syncPassword.trim() });
+    setConnectionStatus(res.ok ? { ok: true, message: `${res.message} Password saved.` } : res);
     setTestingConn(false);
+    if (res.ok) onSyncNow();
   };
 
   const saveEmailSettings = async () => {
@@ -108,7 +107,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   return (
     <div className="space-y-6 max-w-4xl">
-      {/* Sync & Google Apps Script Connection */}
+      {/* Sync with the Spendly database on Vercel */}
       <form
         onSubmit={handleSavePreferences}
         className="rounded-3xl border border-neutral-200/70 dark:border-white/5 bg-white dark:bg-white/[0.04] p-5 sm:p-6 space-y-5"
@@ -116,10 +115,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
-              Google Sheets sync
+              Sync between devices
             </h2>
             <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-              Connect your Apps Script web app to back up entries and get the monthly email report.
+              Enter the same sync password on your phone and PC. Entries then appear on both within seconds.
             </p>
           </div>
           <PWAInstallButton />
@@ -127,25 +126,26 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
         <div className="space-y-4">
           <div>
-            <label htmlFor="apps-script-url" className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
-              Apps Script Web App URL
+            <label htmlFor="sync-password" className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+              Sync password
             </label>
             <div className="flex flex-col sm:flex-row gap-2">
               <input
-                id="apps-script-url"
-                type="url"
-                placeholder="https://script.google.com/macros/s/.../exec"
-                value={appsScriptUrl}
-                onChange={(e) => setAppsScriptUrl(e.target.value)}
-                className="flex-1 min-h-[44px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-white/5 px-3.5 py-2 tabular-nums text-base text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-red-600"
+                id="sync-password"
+                type="password"
+                autoComplete="current-password"
+                placeholder="Your Spendly sync password"
+                value={syncPassword}
+                onChange={(e) => setSyncPassword(e.target.value)}
+                className="flex-1 min-h-[44px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-white/5 px-3.5 py-2 text-base text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-red-600"
               />
               <button
                 type="button"
                 onClick={handleTestConnection}
                 disabled={testingConn}
-                className="min-h-[44px] px-4 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-medium text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 whitespace-nowrap shrink-0"
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold whitespace-nowrap shrink-0 disabled:opacity-60"
               >
-                {testingConn ? 'Testing...' : 'Test connection'}
+                {testingConn ? 'Connecting...' : 'Connect'}
               </button>
             </div>
             {connectionStatus && (
@@ -164,21 +164,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <span>{connectionStatus.message}</span>
               </p>
             )}
-          </div>
-
-          <div>
-            <label htmlFor="api-key" className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
-              Secret key (from <span className="font-mono">setupApiKey()</span> in Apps Script)
-            </label>
-            <input
-              id="api-key"
-              type="password"
-              autoComplete="off"
-              placeholder="Paste your secret key"
-              value={apiKey}
-              onChange={(e) => setApiKey(e.target.value)}
-              className="w-full min-h-[44px] rounded-2xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-white/5 px-3.5 py-2 tabular-nums text-base text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-red-600"
-            />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

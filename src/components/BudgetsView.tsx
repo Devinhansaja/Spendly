@@ -54,7 +54,7 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
             Monthly Category Budgets
           </h2>
           <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-            Limits sync to the Google Sheets Budgets tab and power your monthly email status table.
+            Limits sync across your devices and show up in your monthly email report.
           </p>
         </div>
         <div className="text-right tabular-nums">

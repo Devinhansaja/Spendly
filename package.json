@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@emailjs/browser": "^5.0.3",
+    "@neondatabase/serverless": "^1.2.2",
     "chart.js": "^4.6.3",
     "lucide-react": "^0.546.0",
     "react": "^19.0.1",

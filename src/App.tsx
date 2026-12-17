@@ -46,7 +46,7 @@ import {
 } from './lib/db';
 import { parseTransactionsCsv } from './lib/csvImport';
 import { isEmailJsConfigured, sendReportEmail } from './lib/emailReport';
-import { syncWithAppsScript } from './lib/sync';
+import { syncNow } from './lib/sync';
 import { AppSettings, Budget, CATEGORY_EMOJI, CURRENCY_OPTIONS, Transaction } from './types/finance';
 
 type TabKey = 'overview' | 'transactions' | 'budgets' | 'settings';
@@ -107,8 +107,7 @@ export default function App() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [settings, setSettings] = useState<AppSettings>({
-    appsScriptUrl: '',
-    apiKey: '',
+    syncPassword: '',
     reportEmail: '',
     emailjsServiceId: '',
     emailjsTemplateId: '',
@@ -169,19 +168,32 @@ export default function App() {
 
   const handleSyncNow = useCallback(async () => {
     setIsSyncing(true);
-    const outcome = await syncWithAppsScript();
+    const outcome = await syncNow();
     await refreshData();
     setIsSyncing(false);
     showToast(outcome.message);
   }, [refreshData, showToast]);
 
-  // Auto-sync when back online
+  // Live updates: sync quietly on open, when the app comes back to the screen,
+  // when the network returns, and every 10 seconds while it is visible.
+  const syncEnabled = Boolean(settings.syncPassword);
   useEffect(() => {
-    if (ready && isOnline && settings.appsScriptUrl && settings.apiKey && pendingSyncCount > 0 && !isSyncing) {
-      void handleSyncNow();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, isOnline]);
+    if (!ready || !isOnline || !syncEnabled) return;
+    const quietSync = async () => {
+      if (document.visibilityState !== 'visible') return;
+      const outcome = await syncNow();
+      if (outcome.ok) await refreshData();
+    };
+    void quietSync();
+    const timer = window.setInterval(quietSync, 10_000);
+    document.addEventListener('visibilitychange', quietSync);
+    window.addEventListener('focus', quietSync);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', quietSync);
+      window.removeEventListener('focus', quietSync);
+    };
+  }, [ready, isOnline, syncEnabled, refreshData]);
 
   // Monthly report: EmailJS has no scheduler, so the first time the app is opened
   // after a month ends, it emails the report for that finished month.
@@ -242,15 +254,15 @@ export default function App() {
     setIsModalOpen(true);
   };
 
-  const canSync = Boolean(settings.appsScriptUrl && settings.apiKey);
+  const canSync = syncEnabled;
 
   const handleSaveTransaction = async (payload: Parameters<typeof upsertTransaction>[0]) => {
     await upsertTransaction(payload);
     await refreshData();
     if (isOnline && canSync) {
-      const outcome = await syncWithAppsScript();
+      const outcome = await syncNow();
       await refreshData();
-      showToast(outcome.ok ? 'Saved & synced ✓' : 'Saved on phone. Sync will retry.');
+      showToast(outcome.ok ? 'Saved & synced ✓' : 'Saved on this device. Sync will retry.');
     } else {
       showToast('Saved ✓');
     }
@@ -267,7 +279,7 @@ export default function App() {
       ].filter(Boolean);
       showToast(`Imported ${added} ${added === 1 ? 'entry' : 'entries'}${extra.length ? ` (${extra.join(', ')})` : ''}`);
       if (added && isOnline && canSync) {
-        await syncWithAppsScript();
+        await syncNow();
         await refreshData();
       }
     } catch (err) {
@@ -279,12 +291,20 @@ export default function App() {
     await softDeleteTransaction(id);
     await refreshData();
     showToast('Entry deleted');
+    if (isOnline && canSync) {
+      await syncNow();
+      await refreshData();
+    }
   };
 
   const handleSaveBudget = async (category: string, limit: number) => {
     await saveBudget(category, limit);
     await refreshData();
     showToast(`${category} budget updated`);
+    if (isOnline && canSync) {
+      await syncNow();
+      await refreshData();
+    }
   };
 
   const handleUpdateSettings = async (partial: Partial<AppSettings>) => {

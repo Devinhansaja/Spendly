@@ -1,13 +1,16 @@
 # Spendly 💸
 
-A personal money tracker that installs on your iPhone like a real app (PWA). Add an expense in a few taps, see where your money goes, and get a report in Gmail on the 1st of every month.
+A personal money tracker that installs on your iPhone like a real app (PWA). Add an expense in a few taps, see where your money goes, and get a report by email when each month ends.
 
-- **Offline first:** entries are saved on the phone (IndexedDB) and sync when you're back online.
-- **Google Sheets backup:** every entry is stored in your own Google Sheet through Google Apps Script.
-- **Monthly email:** an HTML report with charts, plus CSV and PDF attachments, sent on the 1st at 8:00 AM (Asia/Colombo).
+- **Offline first:** entries are saved on the device (IndexedDB) and sync when you're back online.
+- **Phone and PC in sync:** entries are stored in a Postgres database on Vercel and show up on your other devices within about 10 seconds.
+- **Monthly email:** an HTML report sent through EmailJS the first time you open the app after a month ends.
 - **Charts:** spending by category, daily spending, income vs. expense, budget progress, and a 6-month trend.
 - **Made for Sri Lanka:** LKR by default, plus Cash / Card / Bank Transfer / eZ Cash payment methods.
-- **Secret key:** the Apps Script endpoint rejects any request that doesn't carry your key.
+- **Sync password:** the API rejects any request without your password.
+- **CSV export and import** from the History tab.
+
+Live: https://spendly-fawn-seven.vercel.app
 
 ---
 
@@ -15,29 +18,32 @@ A personal money tracker that installs on your iPhone like a real app (PWA). Add
 
 ```mermaid
 flowchart LR
-    A[iPhone PWA] -->|save instantly| B[(IndexedDB on phone)]
-    B -->|sync when online| C[Apps Script web app]
-    L[Laptop browser] -->|same app| C
-    C --> D[(Google Sheet)]
-    C -->|1st of month, 8 AM| E[Gmail report<br/>charts + CSV + PDF]
+    P[iPhone PWA] -->|save instantly| PI[(IndexedDB on phone)]
+    L[PC browser] -->|save instantly| LI[(IndexedDB on PC)]
+    PI <-->|sync every 10 s| API[Vercel Function<br/>/api/sync]
+    LI <-->|sync every 10 s| API
+    API --> DB[(Neon Postgres<br/>on Vercel)]
+    P -->|month ends| E[EmailJS → Gmail report]
 ```
 
-## Offline sync
+## How sync works
 
 ```mermaid
 sequenceDiagram
-    participant U as You (iPhone)
+    participant U as You (phone or PC)
     participant IDB as IndexedDB
-    participant GAS as Apps Script
-    participant GS as Google Sheet
+    participant API as /api/sync
+    participant DB as Postgres
     U->>IDB: Add / edit / delete (works offline)
     Note over U,IDB: Entry marked "pending"
-    U->>GAS: Online → POST {key, pending changes}
-    GAS->>GAS: Check secret key
-    GAS->>GS: Upsert / delete rows by id
-    GAS-->>U: Latest rows from the sheet
-    U->>IDB: Mark as "synced", merge new rows
+    U->>API: POST pending changes + password
+    API->>API: Check password
+    API->>DB: Upsert rows (newest updatedAt wins)
+    API-->>U: Every live entry and budget
+    U->>IDB: Mark "synced", add new rows, remove rows deleted elsewhere
 ```
+
+The app syncs when it opens, when it comes back to the screen, when the network returns, after every change, and every 10 seconds while visible.
 
 ---
 
@@ -48,39 +54,23 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000.
+Open http://localhost:3000. The local app syncs through the live Vercel API.
 
-## 2. Put it online (GitHub Pages, free)
+## 2. Deploy to Vercel
 
-1. Push to the `main` branch of this repo.
-2. On GitHub, open **Settings → Pages** and set **Source** to **GitHub Actions**.
-3. The **Deploy to GitHub Pages** workflow builds and publishes the app to
-   `https://<your-username>.github.io/Spendly/`.
+1. `npx vercel --prod` (first time: it creates the `spendly` project).
+2. **Database:** `npx vercel integration add neon` creates a Neon Postgres database and adds `DATABASE_URL` to the project.
+3. **Tables:** `npx vercel env pull .env.local`, then `node --env-file=.env.local scripts/setup-db.mjs`.
+4. **Password:** `npx vercel env add APP_PASSWORD production --sensitive`, then deploy again.
+5. In Spendly, open **Settings → Sync between devices**, enter the password and tap **Connect**. Do the same on every device.
 
-## 3. Set up Google Sheets and the monthly email
+To change the password later: `npx vercel env rm APP_PASSWORD production`, add it again, redeploy, and enter the new one on each device.
 
-1. Create a new **Google Sheet** (e.g. "Spendly data").
-2. Open **Extensions → Apps Script**, delete the sample code, paste in [`apps-script/Code.gs`](./apps-script/Code.gs), and save.
-3. In the function dropdown, choose **`setupApiKey`** and click **Run**.
-   - The first time, Google asks for permission: **Review permissions → choose your account → Advanced → Go to project (unsafe) → Allow**. It's your own script, so this is safe.
-   - Open **Execution log** and copy the secret key it prints.
-4. Choose **`setupTrigger`** and click **Run**. This creates the sheets and schedules the email for the 1st of every month.
-5. Click **Deploy → New deployment → ⚙️ → Web app**:
-   - **Execute as:** Me
-   - **Who has access:** Anyone *(the secret key keeps strangers out)*
-   - Click **Deploy** and copy the URL that ends in `/exec`.
-6. In Spendly, open **Settings** and paste in:
-   - the **Apps Script URL**
-   - the **Secret key**
-   - your **report email**
+The GitHub Pages build (`.github/workflows/deploy.yml`) still works too; it calls the Vercel API for sync.
 
-   Then tap **Test connection**, followed by **Send test report now**.
+## 3. Monthly email with EmailJS
 
-> Changed `Code.gs` later? Use **Deploy → Manage deployments → ✏️ → Version: New version** so the URL stays the same.
-
-## 3b. Monthly email with EmailJS
-
-The app sends the monthly report itself through [EmailJS](https://www.emailjs.com) (free plan: 200 emails/month).
+The app sends the monthly report through [EmailJS](https://www.emailjs.com) (free plan: 200 emails/month).
 EmailJS has no scheduler, so **the first time you open Spendly after a month ends, it emails that month's report**.
 
 1. **Email Services → Add New Service → Gmail.** Connect your account and copy the Service ID.
@@ -95,20 +85,23 @@ EmailJS has no scheduler, so **the first time you open Spendly after a month end
 
 ## 4. Install on iPhone
 
-1. Open the GitHub Pages link in **Safari**.
+1. Open https://spendly-fawn-seven.vercel.app in **Safari**.
 2. Tap **Share → Add to Home Screen → Add**.
-3. Open **Spendly** from the home screen. It runs full-screen and works offline.
+3. Open **Spendly** from the home screen, go to **Settings**, and enter your sync password.
 
 ---
 
 ## Project structure
 
 ```
-apps-script/Code.gs        Google Apps Script backend + monthly Gmail report
-src/App.tsx                App shell, home dashboard, navigation
+api/sync.ts                Vercel Function: password check + sync with Postgres
+scripts/setup-db.mjs       Creates the database tables
+src/App.tsx                App shell, home dashboard, navigation, live sync
 src/components/            Add entry sheet, history, budgets, charts, settings
 src/lib/db.ts              IndexedDB storage
-src/lib/sync.ts            Sync with Apps Script
+src/lib/sync.ts            Sync client
+src/lib/csvImport.ts       CSV import
+src/lib/emailReport.ts     Monthly report email (EmailJS)
 src/lib/analytics.ts       Monthly summary and chart data
 .github/workflows/         GitHub Pages deploy
 ```
